@@ -1,0 +1,677 @@
+{
+  "checkpoint": "outputs/train/smolvla_cube_dr2/checkpoints/030000/pretrained_model",
+  "poses": "eval/cube_poses.json [test]",
+  "shard": null,
+  "episodes": 30,
+  "successes": 17,
+  "success_rate": 0.5666666666666667,
+  "ci95": [
+    0.3919700954540873,
+    0.7262276256938489
+  ],
+  "max_steps": 1500,
+  "n_action_steps": 50,
+  "temporal_ensemble_coeff": null,
+  "results": [
+    {
+      "success": true,
+      "outcome": "success",
+      "steps": 712,
+      "sim_s": 21.36,
+      "wall_s": 8.521415596827865,
+      "max_eraser_z": 0.13303291216930202,
+      "final_eraser_pose": [
+        0.24017640538366508,
+        -0.2136729564238611,
+        0.4260483458220678
+      ],
+      "final_eraser_z": 0.02199209419561748,
+      "episode": 0,
+      "pose_id": 300,
+      "eraser_start": {
+        "x": 0.2510411039184175,
+        "y": 0.1267054923577832,
+        "yaw_deg": 21.959441148378957
+      },
+      "nearest_training": null
+    },
+    {
+      "success": true,
+      "outcome": "success",
+      "steps": 458,
+      "sim_s": 13.74,
+      "wall_s": 5.419145669788122,
+      "max_eraser_z": 0.14628721121335353,
+      "final_eraser_pose": [
+        0.2730682975261651,
+        -0.22706557835456456,
+        1.9346348133609916
+      ],
+      "final_eraser_z": 0.02199136942657816,
+      "episode": 1,
+      "pose_id": 301,
+      "eraser_start": {
+        "x": 0.2322911039184175,
+        "y": 0.10942154174049927,
+        "yaw_deg": 26.279441148378968
+      },
+      "nearest_training": null
+    },
+    {
+      "success": false,
+      "outcome": "never picked up",
+      "steps": 1500,
+      "sim_s": 45.0,
+      "wall_s": 18.11932304315269,
+      "max_eraser_z": 0.02838855488086587,
+      "final_eraser_pose": [
+        0.19733612166932135,
+        0.14373076289797168,
+        -0.7373282267736765
+      ],
+      "final_eraser_z": 0.01998024812089317,
+      "episode": 2,
+      "pose_id": 302,
+      "eraser_start": {
+        "x": 0.2072911039184175,
+        "y": 0.15386598618494374,
+        "yaw_deg": -42.12055885162104
+      },
+      "nearest_training": null
+    },
+    {
+      "success": false,
+      "outcome": "picked up, not placed in container",
+      "steps": 1500,
+      "sim_s": 45.0,
+      "wall_s": 15.204614678397775,
+      "max_eraser_z": 0.1117720568722838,
+      "final_eraser_pose": [
+        0.23475297893623498,
+        -0.045737089989974146,
+        -0.9015468835852941
+      ],
+      "final_eraser_z": 0.019980065412842852,
+      "episode": 3,
+      "pose_id": 303,
+      "eraser_start": {
+        "x": 0.1619786039184175,
+        "y": 0.12053265285161038,
+        "yaw_deg": -6.1205588516210465
+      },
+      "nearest_training": null
+    },
+    {
+      "success": false,
+      "outcome": "never picked up",
+      "steps": 1500,
+      "sim_s": 45.0,
+      "wall_s": 16.131216699257493,
+      "max_eraser_z": 0.030260512328290252,
+      "final_eraser_pose": [
+        0.2206746036277724,
+        0.21557974953995412,
+        0.9692061703198527
+      ],
+      "final_eraser_z": 0.01997888089056506,
+      "episode": 4,
+      "pose_id": 304,
+      "eraser_start": {
+        "x": 0.2119786039184175,
+        "y": 0.1649770972960548,
+        "yaw_deg": 11.879441148378973
+      },
+      "nearest_training": null
+    },
+    {
+      "success": true,
+      "outcome": "success",
+      "steps": 896,
+      "sim_s": 26.88,
+      "wall_s": 8.459579272195697,
+      "max_eraser_z": 0.1438170264061827,
+      "final_eraser_pose": [
+        0.22051576481662005,
+        -0.20820146566122877,
+        -1.5612104635401527
+      ],
+      "final_eraser_z": 0.021993336535453396,
+      "episode": 5,
+      "pose_id": 305,
+      "eraser_start": {
+        "x": 0.1869786039184175,
+        "y": 0.09831043062938817,
+        "yaw_deg": 29.879441148378973
+      },
+      "nearest_training": null
+    },
+    {
+      "success": false,
+      "outcome": "picked up, not placed in container",
+      "steps": 1500,
+      "sim_s": 45.0,
+      "wall_s": 13.934849388897419,
+      "max_eraser_z": 0.1737883112212574,
+      "final_eraser_pose": [
+        0.26728518545020946,
+        -0.11442065478129165,
+        1.102683686707348
+      ],
+      "final_eraser_z": 0.019983351698672477,
+      "episode": 6,
+      "pose_id": 306,
+      "eraser_start": {
+        "x": 0.19010360391841752,
+        "y": 0.12794006025901777,
+        "yaw_deg": 44.99944114837896
+      },
+      "nearest_training": null
+    },
+    {
+      "success": true,
+      "outcome": "success",
+      "steps": 776,
+      "sim_s": 23.28,
+      "wall_s": 7.3314667083323,
+      "max_eraser_z": 0.1465005547041833,
+      "final_eraser_pose": [
+        0.1995482899552602,
+        -0.2090923359598059,
+        0.06661220028034752
+      ],
+      "final_eraser_z": 0.021993335803095242,
+      "episode": 7,
+      "pose_id": 307,
+      "eraser_start": {
+        "x": 0.2276036039184175,
+        "y": 0.1390511713701289,
+        "yaw_deg": 8.999441148378967
+      },
+      "nearest_training": null
+    },
+    {
+      "success": true,
+      "outcome": "success",
+      "steps": 450,
+      "sim_s": 13.5,
+      "wall_s": 4.238799938932061,
+      "max_eraser_z": 0.1604595460662596,
+      "final_eraser_pose": [
+        0.27596019993644433,
+        -0.2475445712620176,
+        -0.6823828466734734
+      ],
+      "final_eraser_z": 0.021994436231359226,
+      "episode": 8,
+      "pose_id": 308,
+      "eraser_start": {
+        "x": 0.2338536039184175,
+        "y": 0.09954499853062272,
+        "yaw_deg": -19.800558851621037
+      },
+      "nearest_training": null
+    },
+    {
+      "success": false,
+      "outcome": "picked up, not placed in container",
+      "steps": 1500,
+      "sim_s": 45.0,
+      "wall_s": 14.010346334427595,
+      "max_eraser_z": 0.13951996181227969,
+      "final_eraser_pose": [
+        0.26014114483142414,
+        -0.18575546283330896,
+        -1.6447893092717918
+      ],
+      "final_eraser_z": 0.021993034658208496,
+      "episode": 9,
+      "pose_id": 309,
+      "eraser_start": {
+        "x": 0.18619735391841752,
+        "y": 0.158804257789882,
+        "yaw_deg": -16.200558851621036
+      },
+      "nearest_training": null
+    },
+    {
+      "success": true,
+      "outcome": "success",
+      "steps": 454,
+      "sim_s": 13.620000000000001,
+      "wall_s": 4.412086242809892,
+      "max_eraser_z": 0.14321094858068772,
+      "final_eraser_pose": [
+        0.2091169142617007,
+        -0.2544653455188308,
+        2.3523353083648813
+      ],
+      "final_eraser_z": 0.021993058222611238,
+      "episode": 10,
+      "pose_id": 310,
+      "eraser_start": {
+        "x": 0.2361973539184175,
+        "y": 0.09213759112321533,
+        "yaw_deg": 1.799441148378963
+      },
+      "nearest_training": null
+    },
+    {
+      "success": true,
+      "outcome": "success",
+      "steps": 797,
+      "sim_s": 23.91,
+      "wall_s": 7.5614620596170425,
+      "max_eraser_z": 0.1518212298210644,
+      "final_eraser_pose": [
+        0.2722240695275114,
+        -0.250527690229987,
+        0.2284979728552745
+      ],
+      "final_eraser_z": 0.02199504086380812,
+      "episode": 11,
+      "pose_id": 311,
+      "eraser_start": {
+        "x": 0.2236973539184175,
+        "y": 0.1699153689009931,
+        "yaw_deg": 37.799441148378975
+      },
+      "nearest_training": null
+    },
+    {
+      "success": false,
+      "outcome": "picked up, not placed in container",
+      "steps": 1500,
+      "sim_s": 45.0,
+      "wall_s": 13.983183018863201,
+      "max_eraser_z": 0.040812912814261915,
+      "final_eraser_pose": [
+        0.17353539794270248,
+        0.12236942374830512,
+        0.5446512972919783
+      ],
+      "final_eraser_z": 0.019980015459812667,
+      "episode": 12,
+      "pose_id": 312,
+      "eraser_start": {
+        "x": 0.1643223539184175,
+        "y": 0.14028573927136345,
+        "yaw_deg": -40.680558851621036
+      },
+      "nearest_training": null
+    },
+    {
+      "success": true,
+      "outcome": "success",
+      "steps": 493,
+      "sim_s": 14.790000000000001,
+      "wall_s": 4.696823565289378,
+      "max_eraser_z": 0.144586500088957,
+      "final_eraser_pose": [
+        0.21797112705654972,
+        -0.2009438921892369,
+        -0.4070445537243278
+      ],
+      "final_eraser_z": 0.02199296015172461,
+      "episode": 13,
+      "pose_id": 313,
+      "eraser_start": {
+        "x": 0.2143223539184175,
+        "y": 0.1419318298063429,
+        "yaw_deg": -22.68055885162104
+      },
+      "nearest_training": null
+    },
+    {
+      "success": false,
+      "outcome": "picked up, not placed in container",
+      "steps": 1500,
+      "sim_s": 45.0,
+      "wall_s": 13.902764189988375,
+      "max_eraser_z": 0.14058739731538125,
+      "final_eraser_pose": [
+        0.16710473193009984,
+        -0.1085981809578243,
+        2.540005225909228
+      ],
+      "final_eraser_z": 0.019986681711396215,
+      "episode": 14,
+      "pose_id": 314,
+      "eraser_start": {
+        "x": 0.1768223539184175,
+        "y": 0.15304294091745402,
+        "yaw_deg": 31.31944114837897
+      },
+      "nearest_training": null
+    },
+    {
+      "success": false,
+      "outcome": "picked up, not placed in container",
+      "steps": 1500,
+      "sim_s": 45.0,
+      "wall_s": 13.956956764683127,
+      "max_eraser_z": 0.14378765485192976,
+      "final_eraser_pose": [
+        0.24479207674317494,
+        -0.263813961276404,
+        -2.189053968798243
+      ],
+      "final_eraser_z": 0.02199296673792144,
+      "episode": 15,
+      "pose_id": 315,
+      "eraser_start": {
+        "x": 0.2205723539184175,
+        "y": 0.13082071869523176,
+        "yaw_deg": 34.91944114837898
+      },
+      "nearest_training": null
+    },
+    {
+      "success": true,
+      "outcome": "success",
+      "steps": 1021,
+      "sim_s": 30.63,
+      "wall_s": 9.610681436955929,
+      "max_eraser_z": 0.16024521287788435,
+      "final_eraser_pose": [
+        0.1992676102552004,
+        -0.1997947566422215,
+        0.9905442078566927
+      ],
+      "final_eraser_z": 0.02199162233460793,
+      "episode": 16,
+      "pose_id": 316,
+      "eraser_start": {
+        "x": 0.2377598539184175,
+        "y": 0.1493392372137503,
+        "yaw_deg": 42.119441148378975
+      },
+      "nearest_training": null
+    },
+    {
+      "success": false,
+      "outcome": "never picked up",
+      "steps": 1500,
+      "sim_s": 45.0,
+      "wall_s": 13.92653789371252,
+      "max_eraser_z": 0.0298147699951635,
+      "final_eraser_pose": [
+        0.1722073969337526,
+        0.10105118958367056,
+        0.7193132622553554
+      ],
+      "final_eraser_z": 0.01998667432271859,
+      "episode": 17,
+      "pose_id": 317,
+      "eraser_start": {
+        "x": 0.1690098539184175,
+        "y": 0.12711701499152805,
+        "yaw_deg": 28.43944114837896
+      },
+      "nearest_training": null
+    },
+    {
+      "success": true,
+      "outcome": "success",
+      "steps": 420,
+      "sim_s": 12.6,
+      "wall_s": 4.049918379634619,
+      "max_eraser_z": 0.13922372934170346,
+      "final_eraser_pose": [
+        0.18963038458609816,
+        -0.1924738939719389,
+        -2.0901826426662504
+      ],
+      "final_eraser_z": 0.021991631848781567,
+      "episode": 18,
+      "pose_id": 318,
+      "eraser_start": {
+        "x": 0.2065098539184175,
+        "y": 0.10983306437424412,
+        "yaw_deg": -36.36055885162103
+      },
+      "nearest_training": null
+    },
+    {
+      "success": false,
+      "outcome": "never picked up",
+      "steps": 1500,
+      "sim_s": 45.0,
+      "wall_s": 13.961315043270588,
+      "max_eraser_z": 0.028304851997032896,
+      "final_eraser_pose": [
+        0.14691623543268592,
+        0.1051530959008799,
+        0.025444093941709794
+      ],
+      "final_eraser_z": 0.01998667968091148,
+      "episode": 19,
+      "pose_id": 319,
+      "eraser_start": {
+        "x": 0.1658848539184175,
+        "y": 0.0876108421520219,
+        "yaw_deg": -0.36055885162104256
+      },
+      "nearest_training": null
+    },
+    {
+      "success": true,
+      "outcome": "success",
+      "steps": 588,
+      "sim_s": 17.64,
+      "wall_s": 5.528374329209328,
+      "max_eraser_z": 0.13070501277479277,
+      "final_eraser_pose": [
+        0.22256779429914408,
+        -0.23000637113298306,
+        0.9304237334609995
+      ],
+      "final_eraser_z": 0.02199068283107644,
+      "episode": 20,
+      "pose_id": 500,
+      "eraser_start": {
+        "x": 0.2674022573906786,
+        "y": 0.18520480377261134,
+        "yaw_deg": -14.958830569091678
+      },
+      "nearest_training": null
+    },
+    {
+      "success": false,
+      "outcome": "never picked up",
+      "steps": 1500,
+      "sim_s": 45.0,
+      "wall_s": 13.87979650683701,
+      "max_eraser_z": 0.03948778165332665,
+      "final_eraser_pose": [
+        0.27158842760485963,
+        0.18493782112819498,
+        -0.09119131164941259
+      ],
+      "final_eraser_z": 0.019986675279431848,
+      "episode": 21,
+      "pose_id": 501,
+      "eraser_start": {
+        "x": 0.3053710073906786,
+        "y": 0.17285912476026566,
+        "yaw_deg": -25.758830569091682
+      },
+      "nearest_training": null
+    },
+    {
+      "success": true,
+      "outcome": "success",
+      "steps": 336,
+      "sim_s": 10.08,
+      "wall_s": 3.2044133190065622,
+      "max_eraser_z": 0.1475628556405627,
+      "final_eraser_pose": [
+        0.2166473826092788,
+        -0.24468256828529564,
+        -0.28075098077766625
+      ],
+      "final_eraser_z": 0.021991372712312825,
+      "episode": 22,
+      "pose_id": 502,
+      "eraser_start": {
+        "x": 0.27162100739067857,
+        "y": 0.13582208772322862,
+        "yaw_deg": 28.241169430908318
+      },
+      "nearest_training": null
+    },
+    {
+      "success": false,
+      "outcome": "picked up, not placed in container",
+      "steps": 1500,
+      "sim_s": 45.0,
+      "wall_s": 13.850203238427639,
+      "max_eraser_z": 0.41298299104403347,
+      "final_eraser_pose": [
+        -4.997230042697782,
+        9.798878688829493,
+        -3.511826165356735
+      ],
+      "final_eraser_z": -0.7001147478842183,
+      "episode": 23,
+      "pose_id": 503,
+      "eraser_start": {
+        "x": 0.24349600739067853,
+        "y": 0.09137764327878416,
+        "yaw_deg": -22.15883056909168
+      },
+      "nearest_training": null
+    },
+    {
+      "success": true,
+      "outcome": "success",
+      "steps": 555,
+      "sim_s": 16.65,
+      "wall_s": 5.335851227864623,
+      "max_eraser_z": 0.13649473430934891,
+      "final_eraser_pose": [
+        0.23340603828118797,
+        -0.23115078304312686,
+        -1.0032004395820722
+      ],
+      "final_eraser_z": 0.021991273863794743,
+      "episode": 24,
+      "pose_id": 504,
+      "eraser_start": {
+        "x": 0.32224600739067855,
+        "y": 0.14322949513063607,
+        "yaw_deg": 17.44116943090833
+      },
+      "nearest_training": null
+    },
+    {
+      "success": false,
+      "outcome": "never picked up",
+      "steps": 1500,
+      "sim_s": 45.0,
+      "wall_s": 13.922457138076425,
+      "max_eraser_z": 0.03247158218124136,
+      "final_eraser_pose": [
+        0.21828435179109726,
+        0.04063890880005795,
+        0.2461495209951223
+      ],
+      "final_eraser_z": 0.019986676627257515,
+      "episode": 25,
+      "pose_id": 505,
+      "eraser_start": {
+        "x": 0.24068350739067854,
+        "y": 0.032118384019524895,
+        "yaw_deg": 35.44116943090833
+      },
+      "nearest_training": null
+    },
+    {
+      "success": true,
+      "outcome": "success",
+      "steps": 484,
+      "sim_s": 14.52,
+      "wall_s": 4.601511757820845,
+      "max_eraser_z": 0.1352743398661295,
+      "final_eraser_pose": [
+        0.2570626717486176,
+        -0.23767175995692258,
+        -1.7851040014589368
+      ],
+      "final_eraser_z": 0.02199107656514402,
+      "episode": 26,
+      "pose_id": 506,
+      "eraser_start": {
+        "x": 0.31943350739067855,
+        "y": 0.06421714945162367,
+        "yaw_deg": -28.63883056909168
+      },
+      "nearest_training": null
+    },
+    {
+      "success": true,
+      "outcome": "success",
+      "steps": 420,
+      "sim_s": 12.6,
+      "wall_s": 4.02711171656847,
+      "max_eraser_z": 0.13622090048093405,
+      "final_eraser_pose": [
+        0.2632814039263157,
+        -0.23626243380783865,
+        -0.23364018034689887
+      ],
+      "final_eraser_z": 0.02198971144125221,
+      "episode": 27,
+      "pose_id": 507,
+      "eraser_start": {
+        "x": 0.29130850739067854,
+        "y": 0.01977270500717925,
+        "yaw_deg": 7.361169430908327
+      },
+      "nearest_training": null
+    },
+    {
+      "success": true,
+      "outcome": "success",
+      "steps": 891,
+      "sim_s": 26.73,
+      "wall_s": 8.358835134655237,
+      "max_eraser_z": 0.11747366889152318,
+      "final_eraser_pose": [
+        0.20964892606352145,
+        -0.23727843028928008,
+        -1.09500557601342
+      ],
+      "final_eraser_z": 0.021993335770828914,
+      "episode": 28,
+      "pose_id": 508,
+      "eraser_start": {
+        "x": 0.32505850739067854,
+        "y": 0.004957890192364412,
+        "yaw_deg": 28.961169430908324
+      },
+      "nearest_training": null
+    },
+    {
+      "success": true,
+      "outcome": "success",
+      "steps": 332,
+      "sim_s": 9.96,
+      "wall_s": 3.1863805186003447,
+      "max_eraser_z": 0.12806165594097127,
+      "final_eraser_pose": [
+        0.24139114225040662,
+        -0.22370641352270676,
+        -1.1534634742039727
+      ],
+      "final_eraser_z": 0.02199166263937244,
+      "episode": 29,
+      "pose_id": 509,
+      "eraser_start": {
+        "x": 0.2877928823906786,
+        "y": 0.0790319642664385,
+        "yaw_deg": 36.16116943090834
+      },
+      "nearest_training": null
+    }
+  ]
+}

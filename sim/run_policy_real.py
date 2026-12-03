@@ -405,6 +405,10 @@ def main():
                          "the demos move at most ~4 deg per step")
     ap.add_argument("--max-seconds", type=float, default=45.0, help="pause the episode after this long "
                     "(the sim eval's limit)")
+    ap.add_argument("--task", default=None,
+                    help="language instruction given to the policy (default: the scene's training "
+                         "instruction, e.g. 'Pick and place the black cube into the container'). "
+                         "A custom one adds '_task' to the output folder so earlier results stay untouched")
     ap.add_argument("--n-action-steps", type=int, default=None)
     ap.add_argument("--device", default=None)
     ap.add_argument("--out", default=None, help="default: eval/real/<run name>_<checkpoint step>")
@@ -420,7 +424,7 @@ def main():
         raise SystemExit(f"no poses with split '{a.split}' in {a.poses}")
     ckpt = pathlib.Path(a.checkpoint)
     sim = SimView(HERE / pose_file["scene"])
-    task = task_for(sim.obj)
+    task = a.task if a.task else task_for(sim.obj)
     jmap = joint_units.JointMap.load()
     ready = jmap.sim_to_real(sim.ready_sim)
     period = 1.0 / sim.fps
@@ -436,7 +440,8 @@ def main():
     out = pathlib.Path(a.out) if a.out else HERE / "eval/real" / run_name
     suffix = ("_mix" if a.mix else "_shadow" if a.shadow else "") + ("_simwrist" if a.sim_wrist and not a.mix else "") + ("_simall" if a.sim_all else "") \
         + (f"_twin{a.twin_pose}" if a.twin_pose is not None else "") \
-        + (f"_{a.filter}" if a.filter != "none" else "")
+        + (f"_{a.filter}" if a.filter != "none" else "") \
+        + ("_task" if a.task and a.task != task_for(sim.obj) else "")
     if suffix:
         out = out.with_name(out.name + suffix)
     out.mkdir(parents=True, exist_ok=True)

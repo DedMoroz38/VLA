@@ -36,6 +36,23 @@ What varies, and how much (ranges from the measured real/sim gap, calib/measure_
               blur (side 0-0.8 px, wrist 0-2.5 px), noise (side 0.5-2, wrist 0-1 grey levels),
               JPEG quality 70-95 (70% of episodes); fr: gain x N(1, 1%), blur +- 0.3 px
 
+Profiles (--profile): the above is "v1" (default; reproduces so101-cube-dr exactly). "real2"
+(2026-12-02, so101-cube-dr2) keeps v1's structure but, in 75% of episodes, re-centres the look on
+the realistic part of the render search (calib/optimise_render.py; ranges and reasons at REAL2:
+darker light with less ambient, soft shadows, gamma < 1, 2-4 grey levels of noise, slight blur,
+darker arm; not its grey cube or dark wrist gain, which contradict the measured gap), never puts
+v1's second cube in the container, and in every episode adds frame-wise camera behaviour:
+  wrist motion blur   from the wrist camera's actual motion between frames x exposure 0.2-1.0
+                      (median ~7 px at full exposure when moving)
+  auto exposure       AR(1) drift of gain (sd ~2.3%) and white balance (~0.9%) frame to frame
+  wobble              wrist +-1 mm / 0.5 deg per frame; wider wrist offset per episode (+-8 mm,
+                      +-4 deg) to cover the ~1 cm wrist-view cube offset measured on the real rig
+  side camera pose    sd 2.5 mm / 0.5 deg per frame (clipped at 5 mm / 1 deg), on top of the
+                      episode offset: frame-wise camera pose beat episode-wise by 3-8 points of
+                      real success in Jin et al. 2026 (9.pdf)
+Sampled real2 looks give plans 21% closer to the plans from the real frames than v1 looks
+(mean 12.2 vs 15.4 mm over 8 looks each, 27 capture pairs, smolvla_cube_dr 030000).
+
 Each episode's parameters go to <root>/meta/randomisation.jsonl (episode index, demo, copy, seed,
 parameters), so any episode can be reproduced.
 """
@@ -210,6 +227,87 @@ def sample_episode(rng, cube_xy):
     return p
 
 
+V1_SHARE = 0.25                    # real2: share of episodes that keep v1's broad look
+
+# real2: episode ranges centred on the realistic part of the render search (calib/optimise_render.py,
+# 2026-12-01, calib/pairs/20261123_202747/render_opt_smolvla_cube_dr_030000/best.json: plans from these
+# renders match plans from the real frames 34% better than today's look, also on a held-out pose and
+# with the other model). Optimum -> range used:
+#   light total x0.85 -> 0.75-0.95; ambient share 0.30 (at its bound) -> 0.20-0.45
+#   arm white x0.88 -> 0.78-0.95 (measured 0.74-0.86); servos x0.94 -> 0.7-1.2; table x1.13 -> 1.0-1.15
+#   floor x0.98 -> 0.9-1.05; container alpha 0.06 -> 0.05-0.30
+#   shadows: side blur 3.7 px -> 2-8, wrist 7.3 px -> 4-15, strength 0.84-1.0 -> 0.6-1.0
+#   gamma 0.75 (at its bound) on both -> 0.65-0.95; noise side 3.1 / wrist 2.0 -> 2-4 / 1-3
+#   blur side 0.28 / wrist 0.39 px -> 0.1-0.6 / 0.2-1.0; side gain 1.08 -> 0.95-1.2; side sat 0.90 -> 0.8-1.05
+# Not taken from the optimum, because it contradicts the measured gap (calib/measure_gap.py):
+#   cube grey (optimum 0.20 at its bound; the real cube is darker than the sim's 0.08) -> v1's 0-0.10
+#   wrist gain (0.87 made the light real jaws dark grey) -> 0.85-1.1
+REAL2 = {
+    "light_total": (0.75, 0.95), "ambient_frac": (0.20, 0.45), "ceiling_bulbradius": (0.3, 0.9),
+    "white_gain": (0.78, 0.95), "black_gain": (0.7, 1.2), "cube_grey": (0.0, 0.10), "table_gain": (1.0, 1.15),
+    "floor_gain": (0.9, 1.05), "container_alpha": (0.05, 0.30),
+    "side": {"shadow_blur": (2.0, 8.0), "shadow_strength": (0.6, 1.0), "gain": (0.95, 1.2), "gamma": (0.65, 0.95),
+             "sat": (0.8, 1.05), "blur": (0.1, 0.6), "noise": (2.0, 4.0)},
+    "wrist": {"shadow_blur": (4.0, 15.0), "shadow_strength": (0.6, 1.0), "gain": (0.85, 1.1), "gamma": (0.65, 0.95),
+              "sat": (0.9, 1.15), "blur": (0.2, 1.0), "noise": (1.0, 3.0)},
+}
+TODAY_TOTAL_LIGHT = 0.7 + 0.15 + 0.17      # headlight ambient + diffuse + ceiling, as in sample_episode
+
+
+def frame_effects(rng):
+    """real2's frame-wise camera behaviour (every episode, v1-looking or not):
+      wrist motion blur: the wrist camera's own motion between frames, projected at a depth of
+        `depth` m, times the exposure share of the frame time (real webcams indoors expose long)
+      auto exposure / white balance: AR(1) drift per frame, as a webcam re-adjusting while the
+        arm and table fill the view (stationary sd ~2.3% gain, ~0.9% per colour channel)
+      camera wobble: wrist +-1 mm / 0.5 deg per frame (the mount flexes while moving)
+      side camera pose: sd 2.5 mm (clip 5 mm) and 0.5 deg (clip 1 deg) per frame, on top of the
+        episode's +-1 cm / +-1 deg. Not realistic for a fixed camera, but frame-wise camera-pose
+        randomisation raised real success 3-8 points over episode-wise in Jin et al. 2026 (9.pdf, Tab. 2),
+        and our policy's real failure (aiming short) comes from the side camera"""
+    U = rng.uniform
+    return {"wrist_motion": {"exposure": float(U(0.2, 1.0)), "depth": float(U(0.08, 0.20)), "max_px": 40.0},
+            "ae": {"rho": 0.9, "gain_sd": 0.01, "wb_sd": 0.004},
+            "jitter": {"wrist_pos": 0.001, "wrist_rot": 0.5, "side_pos": 0.0025, "side_rot": 0.5}}
+
+
+def sample_episode_real2(rng, cube_xy):
+    """v1's structure (extra lights, distractors, tints, cameras, JPEG; but never v1's second cube in
+    the container, which 15% of v1 episodes have), then, in 75% of episodes,
+    the look re-centred on REAL2; always real2's frame-wise effects and the wider wrist-camera
+    offset (+-8 mm, +-4 deg: covers the ~1 cm wrist-view cube offset measured on the real rig)."""
+    p = sample_episode(rng, cube_xy)
+    U = rng.uniform
+    p["profile"] = "real2"
+    p["cube_in_container"] = False                       # never a second cube in the container (v1: 15%)
+    p.pop("container_cube_xy", None)
+    p.pop("container_cube_yaw", None)
+    p["frame"] = frame_effects(rng)
+    p["wrist_dpos"] = np.clip(rng.normal(0, 0.004, 3), -0.008, 0.008).tolist()
+    p["wrist_drot"] = small_rotation(rng, 2.0, 4.0).tolist()
+    p["look"] = "v1" if U() < V1_SHARE else "real2"
+    if p["look"] == "v1":
+        return p
+    r = REAL2
+    total = U(*r["light_total"]) * TODAY_TOTAL_LIGHT
+    amb = total * U(*r["ambient_frac"])
+    parts = [p["head_diffuse"], p["ceiling"]] + [e["diffuse"] for e in p["extra_lights"]]
+    k = (total - amb) / max(sum(parts), 1e-9)                # keep v1's split of the directional light
+    p["head_ambient"], p["head_diffuse"], p["ceiling"] = amb, p["head_diffuse"] * k, p["ceiling"] * k
+    for e in p["extra_lights"]:
+        e["diffuse"] = float(e["diffuse"] * k)
+    p["ceiling_bulbradius"] = float(U(*r["ceiling_bulbradius"]))
+    for key in ("white_gain", "black_gain", "cube_grey", "table_gain", "floor_gain", "container_alpha"):
+        p[key] = float(U(*r[key]))
+    for cam in ("side", "wrist"):
+        for key, rng_ in r[cam].items():
+            p[f"{cam}_img"][key] = float(U(*rng_))
+    return p
+
+
+PROFILES = {"v1": sample_episode, "real2": sample_episode_real2}
+
+
 # -- applying them ----------------------------------------------------------------------------
 
 class Randomiser:
@@ -297,6 +395,8 @@ class Randomiser:
                                 quat_mul(b.cam_quat[c], np.array(p[f"{tag}_drot"])))
         m.cam_fovy[self.cam["ext_cam"]] = b.cam_fovy[self.cam["ext_cam"]] + p["side_dfovy"]
         self.fields = {}
+        self.prev_wrist = None                               # wrist camera pose of the previous frame
+        self.ae = {tag: (1.0, np.ones(3, np.float32)) for tag in ("side", "wrist")}
 
     def _field(self, tag, shape):
         """Smooth multiplicative illumination field (uneven room light), fixed per episode."""
@@ -316,7 +416,9 @@ class Randomiser:
         """Camera/ISP effects on an RGB uint8 frame."""
         q = self.p[f"{tag}_img"]
         x = img.astype(np.float32) / 255.0
-        x = x * self._field(tag, x.shape) * q["gain"] * rng.normal(1, 0.01) * np.array(q["wb"], np.float32)
+        ae_gain, ae_wb = self.ae[tag] if "frame" in self.p else (1.0, 1.0)     # real2: auto-exposure drift
+        x = (x * self._field(tag, x.shape) * q["gain"] * rng.normal(1, 0.01) * np.array(q["wb"], np.float32)
+             * ae_gain * ae_wb)
         x = np.clip(x, 0, 1) ** q["gamma"]
         grey = x.mean(2, keepdims=True)
         x = np.clip(grey + (x - grey) * q["sat"], 0, 1)
@@ -345,27 +447,72 @@ class Randomiser:
         shade = 1 - q["shadow_strength"] * (1 - ratio)
         return np.clip(flat * shade[..., None], 0, 255).astype(np.uint8)
 
+    def _wrist_pose(self):
+        """World pose (pos, 3x3 rot) of wrist_cam at its episode offset, without frame jitter."""
+        m, d, c = self.m, self.d, self.cam["wrist_cam"]
+        pos_l, quat_l = self.cam_ep["wrist_cam"]
+        b = m.cam_bodyid[c]
+        Rb = d.xmat[b].reshape(3, 3)
+        Rl = np.zeros(9)
+        mujoco.mju_quat2Mat(Rl, np.asarray(quat_l, float))
+        return d.xpos[b] + Rb @ np.asarray(pos_l), Rb @ Rl.reshape(3, 3)
+
+    def _motion_kernel(self, fx):
+        """real2: linear blur kernel for the wrist camera's motion since the previous frame (or None)."""
+        q = self.p["frame"]["wrist_motion"]
+        pos, R = self._wrist_pose()
+        prev, self.prev_wrist = self.prev_wrist, (pos, R)
+        if prev is None:
+            return None
+        P = pos - q["depth"] * R[:, 2]                       # a point ahead of the camera (it looks along -z)
+        c = prev[1].T @ (P - prev[0])                        # ... in the previous camera's frame
+        if c[2] > -1e-3:
+            return None
+        du, dv = fx * c[0] / -c[2], -fx * c[1] / -c[2]       # its image shift over one frame, px
+        L = min(q["exposure"] * float(np.hypot(du, dv)), q["max_px"])
+        if L < 1.5:
+            return None
+        k = int(np.ceil(L)) | 1
+        ker = np.zeros((k, k), np.float32)
+        h, ang = (k - 1) / 2, np.arctan2(dv, du)
+        e = np.array([np.cos(ang), np.sin(ang)]) * L / 2
+        cv2.line(ker, (int(round(h - e[0])), int(round(h - e[1]))), (int(round(h + e[0])), int(round(h + e[1]))), 1.0, 1)
+        return ker / ker.sum()
+
     def frame(self, state, rng):
-        """Both camera images for one demo state, with frame-wise jitter."""
+        """Both camera images for one demo state, with frame-wise jitter (and, for real2 episodes,
+        wrist motion blur and auto-exposure drift). Call it on an episode's frames in order."""
         m = self.m
+        fr = self.p.get("frame")
         mujoco.mj_setState(m, self.d, state, STATE_SPEC)
         m.light_diffuse[:] = self.light_diffuse_ep * rng.normal(1, 0.03, (m.nlight, 1))
         m.vis.headlight.ambient[:] = self.head_ep[0] * rng.normal(1, 0.02)
+        jit = fr["jitter"] if fr else {"wrist_pos": 0.0005, "wrist_rot": 0.3, "side_rot": 0.1}
         for cam, (pos, quat) in self.cam_ep.items():
             c = self.cam[cam]
             if cam == "wrist_cam":
-                m.cam_pos[c] = pos + rng.normal(0, 0.0005, 3)
-                m.cam_quat[c] = quat_mul(quat, small_rotation(rng, 0.3, 0.6))
+                m.cam_pos[c] = pos + rng.normal(0, jit["wrist_pos"], 3)
+                m.cam_quat[c] = quat_mul(quat, small_rotation(rng, jit["wrist_rot"], 2 * jit["wrist_rot"]))
             else:
-                m.cam_pos[c] = pos
-                m.cam_quat[c] = quat_mul(quat, small_rotation(rng, 0.1, 0.2))
+                s = jit.get("side_pos", 0.0)                 # real2 only: v1 draws nothing here
+                m.cam_pos[c] = pos + (np.clip(rng.normal(0, s, 3), -2 * s, 2 * s) if s else 0.0)
+                m.cam_quat[c] = quat_mul(quat, small_rotation(rng, jit["side_rot"], 2 * jit["side_rot"]))
         mujoco.mj_forward(m, self.d)
+        kernel = None
+        if fr:
+            a = fr["ae"]
+            for tag, (g, wb) in self.ae.items():
+                self.ae[tag] = (1 + a["rho"] * (g - 1) + rng.normal(0, a["gain_sd"]),
+                                (1 + a["rho"] * (wb - 1) + rng.normal(0, a["wb_sd"], 3)).astype(np.float32))
+            kernel = self._motion_kernel(self.lens.K[0, 0] * self.W / self.lens.W)
         out = {}
         cast = m.light_castshadow.copy()
         for cam in CAMERAS:
             tag = "wrist" if cam == "wrist_cam" else "side"
             img = self.soft_shadows(cam, tag, cast)
             if cam == "wrist_cam":
+                if kernel is not None:
+                    img = cv2.filter2D(img, -1, kernel, borderType=cv2.BORDER_REPLICATE)
                 img = orient_wrist(self.lens.distort(img))
                 out[cam] = self.look(img, "wrist", rng)
             else:
@@ -375,7 +522,7 @@ class Randomiser:
 
 # -- preview ----------------------------------------------------------------------------------
 
-def preview(R, demo_paths, n, seed, out_path, pairs_dir):
+def preview(R, demo_paths, n, seed, out_path, pairs_dir, sampler=None):
     """Rows of randomised (side | wrist) frames from random demos and moments, with real frames
     from a capture_pairs folder at the top for comparison."""
     rng = np.random.default_rng(seed)
@@ -388,10 +535,13 @@ def preview(R, demo_paths, n, seed, out_path, pairs_dir):
     for k in range(n):
         path = demo_paths[int(rng.integers(len(demo_paths)))]
         demo = load_demo(path)
-        R.set_episode(sample_episode(rng, demo.obj_pos[0][:2]))
-        t = int(rng.integers(len(demo)))
+        p = (sampler or sample_episode)(rng, demo.obj_pos[0][:2])
+        R.set_episode(p)
+        t = int(rng.integers(1, len(demo)))
+        R.frame(demo.mj_state[t - 1], rng)                  # the frame before: motion blur, exposure drift
         imgs = R.frame(demo.mj_state[t], rng)
-        rows.append(tile(imgs["ext_cam"], imgs["wrist_cam"], f"{pathlib.Path(path).stem} t={t}"))
+        rows.append(tile(imgs["ext_cam"], imgs["wrist_cam"],
+                         f"{pathlib.Path(path).stem} t={t}" + (f" {p.get('look')}" if "look" in p else "")))
     grid = []
     for i in range(0, len(rows), 3):
         r = rows[i:i + 3]
@@ -417,6 +567,9 @@ def main():
     ap.add_argument("demos", nargs="*", default=["demos/cube/trimmed/*.npz"])
     ap.add_argument("--copies", type=int, default=4)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--profile", choices=sorted(PROFILES), default="v1",
+                    help="v1: the 2026-11-24 randomisation (default, reproduces so101-cube-dr); real2: centred on "
+                         "the render search's realistic optimum, plus frame-wise camera effects")
     ap.add_argument("--repo-id", default="local/so101-cube-dr")
     ap.add_argument("--root", default="lerobot_dataset/so101-cube-dr")
     ap.add_argument("--scene", default=None, help="override the scene recorded in the demos")
@@ -435,7 +588,8 @@ def main():
     scene = scene if scene.is_absolute() else SIM / scene
     R = Randomiser(scene)
     if a.preview:
-        preview(R, paths, a.preview, a.seed, SIM / "eval" / "dr_preview.png", SIM / a.pairs if a.pairs else None)
+        preview(R, paths, a.preview, a.seed, SIM / "eval" / "dr_preview.png", SIM / a.pairs if a.pairs else None,
+                PROFILES[a.profile])
         return 0
 
     jobs = [(p, c) for c in range(a.copies) for p in paths]       # copy-major: shards stay balanced
@@ -459,7 +613,7 @@ def main():
         demo = load_demo(path)
         seed = int(np.random.SeedSequence([a.seed, copy, int(pathlib.Path(path).stem.split("_")[-1])]).generate_state(1)[0])
         rng = np.random.default_rng(seed)
-        p = sample_episode(rng, demo.obj_pos[0][:2])
+        p = PROFILES[a.profile](rng, demo.obj_pos[0][:2])
         R.set_episode(p)
         for t in range(len(demo)):
             imgs = R.frame(demo.mj_state[t], rng)

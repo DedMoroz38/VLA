@@ -1,0 +1,54 @@
+`torch_dtype` is deprecated! Use `dtype` instead!
+0 training start poses loaded
+Loading  HuggingFaceTB/SmolVLM2-500M-Video-Instruct weights ...
+Loading weights:   0%|          | 0/489 [00:00<?, ?it/s]Loading weights:   0%|          | 1/489 [00:00<01:51,  4.38it/s]Loading weights:  10%|▉         | 48/489 [00:00<00:02, 180.19it/s]Loading weights:  15%|█▌        | 75/489 [00:00<00:02, 184.23it/s]Loading weights:  20%|██        | 99/489 [00:00<00:02, 181.55it/s]Loading weights:  25%|██▍       | 120/489 [00:00<00:02, 168.55it/s]Loading weights:  29%|██▊       | 140/489 [00:00<00:02, 165.88it/s]Loading weights:  32%|███▏      | 158/489 [00:01<00:02, 154.96it/s]Loading weights:  36%|███▌      | 175/489 [00:01<00:02, 151.53it/s]Loading weights:  39%|███▉      | 191/489 [00:01<00:02, 132.37it/s]Loading weights:  42%|████▏     | 205/489 [00:01<00:02, 131.54it/s]Loading weights:  45%|████▍     | 219/489 [00:01<00:02, 133.26it/s]Loading weights:  49%|████▉     | 241/489 [00:01<00:01, 137.98it/s]Loading weights:  53%|█████▎    | 257/489 [00:01<00:01, 141.41it/s]Loading weights:  57%|█████▋    | 281/489 [00:01<00:01, 146.00it/s]Loading weights:  62%|██████▏   | 303/489 [00:02<00:01, 156.70it/s]Loading weights:  70%|██████▉   | 341/489 [00:02<00:00, 211.83it/s]Loading weights:  79%|███████▉  | 387/489 [00:02<00:00, 262.53it/s]Loading weights:  85%|████████▍ | 415/489 [00:02<00:00, 266.50it/s]Loading weights:  91%|█████████ | 445/489 [00:02<00:00, 250.28it/s]Loading weights: 100%|██████████| 489/489 [00:02<00:00, 188.85it/s]
+Reducing the number of VLM layers to 16 ...
+Loading weights from local directory
+joint units: real (offsets {'shoulder_pan': -0.72, 'shoulder_lift': 0.63, 'elbow_flex': -6.84, 'wrist_flex': -2.44, 'wrist_roll': 3.07, 'gripper': 0.0})
+policy: smolvla from outputs/train/smolvla_cube_dr2/checkpoints/030000/pretrained_model on cuda, n_action_steps=50, temporal_ensemble=None
+scene pick_place_scene_real.xml: object 'cube', task "Pick and place the black cube into the container"
+30 test poses from eval/cube_poses.json [test]
+[  1/30] OK   x=0.251 y=+0.127 yaw= +22.0°   21.4s sim  success
+[  2/30] OK   x=0.232 y=+0.109 yaw= +26.3°   13.7s sim  success
+[  3/30] FAIL x=0.207 y=+0.154 yaw= -42.1°   45.0s sim  never picked up
+[  4/30] FAIL x=0.162 y=+0.121 yaw=  -6.1°   45.0s sim  picked up, not placed in container
+[  5/30] FAIL x=0.212 y=+0.165 yaw= +11.9°   45.0s sim  never picked up
+[  6/30] OK   x=0.187 y=+0.098 yaw= +29.9°   26.9s sim  success
+[  7/30] FAIL x=0.190 y=+0.128 yaw= +45.0°   45.0s sim  picked up, not placed in container
+[  8/30] OK   x=0.228 y=+0.139 yaw=  +9.0°   23.3s sim  success
+[  9/30] OK   x=0.234 y=+0.100 yaw= -19.8°   13.5s sim  success
+[ 10/30] FAIL x=0.186 y=+0.159 yaw= -16.2°   45.0s sim  picked up, not placed in container
+[ 11/30] OK   x=0.236 y=+0.092 yaw=  +1.8°   13.6s sim  success
+[ 12/30] OK   x=0.224 y=+0.170 yaw= +37.8°   23.9s sim  success
+[ 13/30] FAIL x=0.164 y=+0.140 yaw= -40.7°   45.0s sim  picked up, not placed in container
+[ 14/30] OK   x=0.214 y=+0.142 yaw= -22.7°   14.8s sim  success
+[ 15/30] FAIL x=0.177 y=+0.153 yaw= +31.3°   45.0s sim  picked up, not placed in container
+[ 16/30] FAIL x=0.221 y=+0.131 yaw= +34.9°   45.0s sim  picked up, not placed in container
+[ 17/30] OK   x=0.238 y=+0.149 yaw= +42.1°   30.6s sim  success
+[ 18/30] FAIL x=0.169 y=+0.127 yaw= +28.4°   45.0s sim  never picked up
+[ 19/30] OK   x=0.207 y=+0.110 yaw= -36.4°   12.6s sim  success
+[ 20/30] FAIL x=0.166 y=+0.088 yaw=  -0.4°   45.0s sim  never picked up
+[ 21/30] OK   x=0.267 y=+0.185 yaw= -15.0°   17.6s sim  success
+[ 22/30] FAIL x=0.305 y=+0.173 yaw= -25.8°   45.0s sim  never picked up
+[ 23/30] OK   x=0.272 y=+0.136 yaw= +28.2°   10.1s sim  success
+[ 24/30] FAIL x=0.243 y=+0.091 yaw= -22.2°   45.0s sim  picked up, not placed in container
+[ 25/30] OK   x=0.322 y=+0.143 yaw= +17.4°   16.6s sim  success
+[ 26/30] FAIL x=0.241 y=+0.032 yaw= +35.4°   45.0s sim  never picked up
+[ 27/30] OK   x=0.319 y=+0.064 yaw= -28.6°   14.5s sim  success
+[ 28/30] OK   x=0.291 y=+0.020 yaw=  +7.4°   12.6s sim  success
+[ 29/30] OK   x=0.325 y=+0.005 yaw= +29.0°   26.7s sim  success
+[ 30/30] OK   x=0.288 y=+0.079 yaw= +36.2°   10.0s sim  success
+
+success: 17/30 = 57%  (95% CI 39-73%)
+    17  success
+     7  picked up, not placed in container
+     6  never picked up
+time to success: mean 17.8s, min 10.0s, max 30.6s
+by region:
+  y < 0.06 (near the tray)     2/  3 =  67%
+  y >= 0.06                   15/ 27 =  56%
+  x < 0.19 (near the base)     1/  7 =  14%
+  x >= 0.19                   16/ 23 =  70%
+  |yaw| < 22.5 deg             7/ 12 =  58%
+  |yaw| >= 22.5 deg           10/ 18 =  56%
+results -> eval/results/smolvla_cube_dr2_030000_test.json

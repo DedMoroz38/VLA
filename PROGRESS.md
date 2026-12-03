@@ -472,3 +472,156 @@
   - The twin lifted the cube (5–14 cm) in 6 of its 9 failures, so the same insecure grasp happens in sim physics too. This matches the sim eval, where weak grasps were the main failure (73% vs 97% for the non-randomised model).
 - Decision discussed: two separate problems remain. (1) The side-camera appearance gap shortens the aim on the real rig. (2) The randomised model's grasp (wrist roll alignment) is less precise than the old model's. Recommended next: record ~20–30 real demos with the leader arm at training poses and co-fine-tune on sim + real. Cheap aside: compensate the ~2° elbow sag in `run_policy_real.py`.
 - Committed and pushed all of the 2026-11-23/24 work to GitHub (`master`): the capture/gap/refit tools, the re-renderer, the Colab bundle maker and notebook, the real-run analysis and re-scoring scripts, and the results JSONs and summary images. Real-run videos and arrays stay git-ignored, as before. Also git-ignored `sim/colab/vla_bundle/` (the unpacked bundle used for local testing).
+
+## 2026-12-01
+
+**Summary:** Two new tools measure the sim-to-real gap the way the policy sees it. `sim/calib/feature_gap.py`: cosine similarity of SmolVLA's frozen image features does not predict how much the plan changes (side ρ ≈ 0), so it isn't a usable target. `sim/calib/optimise_render.py` tunes 25 render settings (CMA-ES) to make plans from sim renders match plans from the real frames. Training poses improve 10.6 → 7.0 mm with fresh seeds, and the endpoint bias goes from +5.5 to −0.2 mm. On held-out pose 311 the median improves 34%, but the mean stays flat because of one pair with a 62 mm wrist-geometry miss. The other model improves 27% on pose 311, so the gain isn't one model's quirk. Some settings are clearly unrealistic (grey cube, dark wrist jaws), so the result should serve as a guide for randomisation, not a fixed look.
+
+- Questions answered (no files changed): the vision encoder was frozen in both runs (`freeze_vision_encoder` and `train_expert_only` both True, so the whole VLM was frozen). `camera3` is an unused slot inherited from `smolvla_base`, skipped because `empty_cameras=0`. How the xBerry "measure first, simulate second" post relates to the project: we haven't identified the servos, but our measured bottleneck is visual, not dynamics.
+- New `sim/calib/feature_gap.py` (`lerobot` env). On a `capture_pairs.py` folder plus a SmolVLA checkpoint:
+  - It plans each pair from 4 image mixes (RR, SS, RS = real side only, SR = real wrist only), with fixed flow-matching noise shared across mixes (3 seeds).
+  - Hooks tap the SigLIP patches (32×32), the connector tokens (8×8) and the prefix K/V per VLM layer at each image's tokens (what the expert attends to).
+  - It reports cosine over the whole image (pad excluded), over a cube+jaws ROI from sim segmentation, per scene region, and pooled.
+  - Plan gap per mix vs SS: gripper-path mm via FK, endpoint radial/tangential offset, arm-joint RMS, and a noise floor (SS with different seeds). It also gives the Spearman correlation of similarity with gap, and a token-layout sanity check (vision 4×4-block mean vs connector map, corr 0.79).
+  - Output: `feature_gap.json`, `summary.png` and per-pair heatmaps in `<pairs>/feature_gap_<run>_<step>/`.
+  - Pose-300 pairs are excluded by default because a second cube is in the real container.
+- Results on `calib/pairs/20261123_202747` (27 pairs; ~4 min on MPS):
+  - Cosine, real vs sim: pooled 0.95 side / 0.90 wrist (near 1, as expected, so not informative). Per token, vision is 0.72 / 0.66, connector 0.85 / 0.76, K/V 0.87 / 0.79.
+  - Lowest regions are the side jaws (0.57–0.60) and the container (0.61). On the wrist, the floor and arm are lowest (0.58). The vision-level heatmaps look like salt and pepper even on the flat table, so patch noise dominates.
+  - K/V per layer: K cosine falls with depth (~0.99 → ~0.75), V stays ~0.65–0.8.
+  - Features are identical for `smolvla_cube` 020000 and `smolvla_cube_dr` 030000. The VLM is frozen and image tokens don't attend to the trained state token, so only the action expert differs.
+  - Plan gap (mm, path mean; noise floor ~5–6):
+
+    | model | real side only | real wrist only | both real |
+    |---|---|---|---|
+    | DR | 6.0 | 9.3 | 12.6 |
+    | old | 10.7 | 18.1 | 19.9 |
+
+    The DR model is about half as sensitive to real images.
+  - Endpoint radial offset per 1.5 s plan (DR): side −3.1, wrist −3.4, both −7.9 mm (median −3.7). The bias is in the short direction but small per chunk, and with these hand-posed frames the side camera doesn't stand out as it did in the closed-loop runs.
+  - Spearman ρ, similarity vs gap: side about −0.1 to +0.18 for every level, both models. Wrist −0.1 to −0.46 (DR) and −0.06 to −0.40 (old).
+- Conclusion: raw token cosine is not yet a usable objective for tuning the renderer. Missing pieces:
+  1. a real-vs-real baseline (two frames of the same static scene) to show how much of the 0.6–0.9 is sensor noise;
+  2. weighting tokens by the action expert's attention, since the features are model-independent and only the expert decides what matters;
+  3. or optimising the plan gap / radial bias directly (one plan ≈ 0.6 s).
+- New `sim/calib/optimise_render.py` (`lerobot` env): tunes the sim's render settings so the policy plans the same from sim images as from the real frames, because feature cosine turned out not to predict the plan.
+  - Objective: mean gripper-path distance (mm, forward kinematics) between the 50-step plan from sim renders and the plan from the real frames, with the same joints and the same flow-matching noise.
+  - Renders reuse `randomise_render.py`'s `Randomiser` with no randomness. Today's settings reproduce the saved sim pair frames to 0.5 grey levels.
+  - Search: compact numpy CMA-ES (no `cma` package in the env) over 25 settings, starting from today's scene:
+    - light: total, ambient share, ceiling vs headlight, ceiling bulb radius;
+    - material: arm white, servo black, cube grey, table, floor, container alpha;
+    - image, per camera: shadow blur/strength, gain, gamma, saturation, blur, noise, plus wrist vignetting.
+  - `--groups camera` adds the camera pose (off by default, since the pose is calibrated).
+  - Pose 311 is held out as a test set. Pose 300 is excluded (second cube in the real container).
+  - The search uses 1 noise seed. Final scores use 3 fresh seeds and are re-checked on the other cube model (`smolvla_cube` 020000).
+  - Batched planning; ~15 s per evaluation on MPS; 13 × 20 = 260 evaluations (~65 min).
+  - Output: `best.json` (also as `randomise_render` episode parameters), `history.jsonl`, `progress.png`, `compare.png` in `<pairs>/render_opt_<run>_<step>/`.
+  - Baseline with today's sim (DR model, 1 seed): plan gap to real is 11.0 mm on the train pairs and 17.3 mm on held-out pose 311; the sim plan ends 7–9 mm further along base→cube than the real plan. Identical settings repeat to ~0.1 mm (MPS nondeterminism).
+- Render search finished: 260 evaluations in 52 min (`calib/pairs/20261123_202747/render_opt_smolvla_cube_dr_030000/`, log `render_opt_run.log`).
+  - Bug fixed in `optimise_render.py`: "best so far" skipped any candidate that had been clipped back into bounds. About half are clipped, because several of today's values sit on a bound. The search itself was unaffected.
+  - New `--rescore` mode: final-scores the best evaluation in `history.jsonl` without searching (log `render_opt_rescore.log`). The in-bounds winner the bug picked (7.96 mm) is kept as `best_inbounds_gen11.json`.
+  - Best: 7.26 mm (gen 11) on the search seed. Results with 3 fresh seeds:
+
+    | | today | optimised |
+    |---|---|---|
+    | train, 20 pairs (mm) | 10.63 | 7.02 |
+    | train endpoint radial (mm) | +5.5 | −0.2 |
+    | held-out pose 311, mean (mm) | 14.99 | 14.75 |
+    | held-out pose 311, median (mm) | 6.5 | 4.3 |
+    | held-out endpoint radial (mm) | +10.2 | +9.0 |
+
+  - On pose 311, pair 20 (gripper 13 mm from the cube) misses by 62 mm both before and after. Its real wrist view shows the cube shifted and turned against the sim outline: the known wrist geometry offset, which appearance can't fix. One other pair got worse (7.5 → 12.4), and the other five improved.
+  - Other model (`smolvla_cube` 020000, never searched with): train poses 18.8 → 13.9 mm, held-out pose 311 21.5 → 15.6 mm (radial +9.3 → +5.4). So the gain is mostly in the shared frozen features, not the DR model's expert.
+  - Settings that moved:
+    - darker scene: total light ×0.85; ambient share 0.69 → 0.30, at its bound;
+    - soft shadows: blur side 3.7 px, wrist 7.3 px;
+    - gamma 0.75 on both cameras (at bound);
+    - sensor noise: side 3.1, wrist 2.0 grey levels; slight blur (0.3–0.4 px);
+    - arm white ×0.88; table ×1.13; container alpha 0.06; wrist gain 0.87.
+  - Unrealistic: cube grey 0.20 (at bound), although the real cube was measured darker than the sim's 0.08, and the wrist jaws render dark grey while the real ones are light.
+  - With 25 settings fitted on 3 poses, it partly fits whatever the policy reacts to rather than realism.
+
+## 2026-12-02
+
+**Summary:** Prepared the next training run (`smolvla_cube_dr2`) and launched it on Iridis (Colab's A100 wouldn't connect). New randomisation profile `real2` in `sim/randomise_render.py`: 75% of episodes use a look centred on the realistic part of yesterday's render search, every episode gets frame-wise camera effects (wrist motion blur, auto-exposure drift, wobble, side-camera pose jitter), and no episode has a second cube in the container. Sampled `real2` looks give plans 21% closer to the real ones than `v1` looks. The Colab notebook and bundle are updated. Training settings are unchanged, so the comparison with `smolvla_cube_dr` isolates the data. Added `--task` to `run_policy_real.py` to test other language instructions. The real re-run is waiting on the rig being reconnected. Colab's A100 wouldn't connect, so the same render + training runs on Iridis instead: found that the account can use the RTX PRO 6000 (0.34 s/step, 30k steps ≈ 2.8 h), rendered over 4 GPU jobs, training queued behind the merge; render + merge done (592 episodes, 291,864 frames), training at 5k/30k steps at 22:19, done ~00:50 GMT.
+
+- Clarified (question only): the render search calibrates the simulator's images. It doesn't change the policy's predictions, so a real run without retraining would repeat 7/30. Correcting the predicted trajectory before execution would be a different approach; it's not built, because the measured bias isn't constant across poses.
+- `sim/randomise_render.py`: `--profile v1|real2` (default `v1`; checked pixel-identical to the committed version).
+  - `real2` episode look (75% of episodes; the other 25% keep v1's broad look):
+
+    | setting | range |
+    |---|---|
+    | total light | ×0.75–0.95 |
+    | ambient share | 0.20–0.45 |
+    | arm white | ×0.78–0.95 |
+    | table | ×1.0–1.15 |
+    | container alpha | 0.05–0.30 |
+    | shadow blur | side 2–8 px, wrist 4–15 px |
+    | shadow strength | 0.6–1.0 |
+    | gamma | 0.65–0.95 |
+    | noise | side 2–4, wrist 1–3 grey levels |
+    | blur | side 0.1–0.6 px, wrist 0.2–1.0 px |
+
+    Cube grey stays at v1's 0–0.10 and wrist gain at 0.85–1.1, because the search's values for them contradict the measured gap.
+  - Frame-wise, every `real2` episode:
+    - wrist motion blur from the camera's actual motion between frames, × exposure 0.2–1.0. At full exposure, 58% of demo frames are blurred, median 7 px, p90 21 px, 0.4% at the 40 px cap;
+    - auto-exposure / white-balance AR(1) drift;
+    - wrist wobble ±1 mm / 0.5° per frame;
+    - wider per-episode wrist-camera offset (±8 mm, ±4°) to cover the ~1 cm wrist-view cube offset.
+  - The preview renders the previous frame first, so motion blur and exposure drift show.
+  - Checks:
+    - Preview (`eval/dr_preview.png`): `real2` frames are closer to the real ones (softer, fainter shadows, greyer, noisier).
+    - Plan gap to the real frames on 27 pairs, 8 sampled looks each: `real2` mean 12.2 / median 11.5 mm, `v1` mean 15.4 / median 16.3, today's fixed look 12.6.
+    - A one-episode export (564 frames) reloads in `LeRobotDataset` with the usual features. Rendering runs at 6.0 fps vs 6.4 for v1.
+- `sim/colab/train_dr_colab.ipynb`: `PROFILE = "real2"`, dataset `so101-cube-dr2`, run `smolvla_cube_dr2`, passed to the preview and render cells. Training is unchanged (30k steps, batch 64, LeRobot image augmentation), as are the sim eval and back-on-the-Mac paths.
+- Rebuilt `sim/colab/vla_bundle.zip` (66 MB). To do: upload it and the notebook to Colab and run cells 1–8 (~2–3 h render + ~8 h train), then the 30-pose real run.
+- `real2` no longer puts v1's second cube in the container (v1: 15% of episodes; `real2` now 0%, checked on 2000 samples). `v1` is unchanged. Rebuilt `sim/colab/vla_bundle.zip`.
+- Discussed whether to raise `COPIES` above 4, against the papers in the project folder plus a web search:
+  - Lin et al. ICLR 2025: generalisation scales with diversity; repeating demos in the same setting plateaus.
+  - Jin et al. 2026 (paper 9): 100 demos per task; spatial randomisation matters most; frame-wise camera pose beats episode-wise by 3–8 points of real success.
+  - Xie et al. 2023 (paper 11): camera position is the hardest shift.
+  - NVIDIA's SO-101 course: ≥70 demos with randomisation, then co-training with real data.
+  - MimicGen: generated demos ≈ human demos of the same amount.
+  - Decision: keep 4 copies, add frame-wise side-camera pose jitter now, and add trajectory diversity next (port `mimicgen.py` to the cube task, or record 20–30 real demos) instead of more copies.
+- `randomise_render.py` `real2`: frame-wise side-camera pose jitter, sd 2.5 mm (clip 5 mm) and 0.5° (clip 1°), on top of the episode's ±1 cm / ±1° (measured: mean 3.4 mm, max 5.9 mm from the episode pose). `v1` is still pixel-identical to the committed version. Preview checked; rebuilt `sim/colab/vla_bundle.zip`.
+- Tried to re-run the 30-pose real test of `smolvla_cube_dr` 030000. It didn't start: the follower's USB port and both rig cameras were missing (only the FaceTime camera and Bluetooth ports were present). Without `--out`, a re-run would write into the original `eval/real/smolvla_cube_dr_030000/`, so the re-run should use `--out eval/real/smolvla_cube_dr_030000_run2`.
+- `sim/run_policy_real.py`: new `--task "..."` replaces the language instruction (default: the training one, "Pick and place the black cube into the container"). A custom instruction adds `_task` to the output folder, so earlier results aren't overwritten. Offline check on sim frames at 'ready' for test poses 300–305, measuring how far the 50-step plan's endpoint moves:
+  - fixed prompt, different noise seed: mean 12.2 mm (noise floor);
+  - "Pick and place the red rectangle into the container": mean 12.8 mm, the same as the noise floor;
+  - "pick and place red rectangle": mean 21.6 mm, above the noise floor.
+  - So the model mostly ignores the object name, and the sentence's wording matters more. It was trained on one instruction only.
+- Colab's A100 didn't connect for an hour, so the `smolvla_cube_dr2` run moved to Iridis (VPN up; key loaded with `ssh-add --apple-load-keychain`):
+  - Found what the account can use (`sbatch` needs `--nodes=1`, otherwise it fails with "Unspecified error"): `scavenger_l4` (3 GPUs / 36 CPUs per user), `scavenger_rtxpro6000` (2 / 48), `a100` (2 / 48, but all 24 A100s were busy). Not allowed: swarm, H100, H200, L40, ecsstudents.
+  - Timing test (SmolVLA, batch 64, augmentation, old `so101-cube`): RTX PRO 6000 0.34 s/step, data loading 0.003 s, 14.4 GB. That's 5.6× an L4, so 30k steps take ≈ 2.8 h.
+  - Bundle unpacked into `~/iridis101/vla_dr2`. Rendering is CPU-bound (~5 fps per process), so each GPU job runs one process per CPU: 3 L4 jobs × 12 processes plus 1 RTX job × 20 processes = 56 shards. The episode seeds are per (seed, copy, demo), so the result is the same dataset Colab would render. Measured: L4 processes ~3 fps, RTX ~7 fps.
+  - Chain: render 2477548–51 → merge 2477552 → train 2477567 (`scavenger_rtxpro6000`, 24 CPUs, same flags as Colab: 30k steps, batch 64, augmentation, decay 30k; saves every 1000) → 2477568 (resumes after preemption, exits if done).
+  - New `sim/iridis/render_dr.sh` (several shards per GPU job) and `sim/iridis/merge_dr.sh`. `train_smolvla.sh` gains `BASE=` and uses CPUs − 1 loader workers. README: partition table and the dr2 commands.
+  - ETA at 21:14 GMT: render ~21:50, merge ~22:00, training done ~01:00 GMT 2026-12-03.
+- Checked the Iridis run at 22:19 GMT (VPN back):
+  - Render: all 56 shards done (L4 jobs 31–33 min, RTX job 13 min). Merge done in 4 min: `so101-cube-dr2` has 592 episodes and 291,864 frames (= 4 × 72,966), plus 592 randomisation records.
+  - Videos: all 291,864 frames per camera decode, 640×480 / 480×640 H.264. The dataset is only 1.3 GB (the notebook guessed ~8 GB): that's just compression. Sampled frames look right (varied light, shadows, distractors, wrist motion blur).
+  - Training (2477567, RTX PRO 6000) started 21:47. At 22:19 it was at step ~5.2k, loss 0.091, 0.35 s/step (0.36 s including checkpoint saves). Checkpoints 1000–5000 saved. ETA for 30k: ~00:50 GMT.
+- Sim test and download set up to run without supervision:
+  - New `sim/iridis/eval_dr.sh`: runs the Colab cell-8 command (`eval_policy.py <newest ckpt> --poses eval/cube_poses.json --split test --videos 5`, unrandomised real-look scene) and writes `eval/results/<run>_<step>_test.{json,log}`.
+  - Queued as job 2478404 with `afterany` on the resume job, so it also runs if training was preempted and resumed.
+  - Smoke test on checkpoint 005000, 1 pose: loads, real joint units, `pick_place_scene_real.xml`, cube task, 1.7 min. The pose failed, as expected this early in training.
+  - A background script on the Mac waits for training to end and pulls `checkpoints/<last>/pretrained_model` to `sim/outputs/train/smolvla_cube_dr2/<step>/pretrained_model`. It then pulls the results and videos into `sim/eval/results/` and `sim/eval/videos/`, retrying while the VPN is down.
+
+## 2026-12-03
+
+**Summary:** `smolvla_cube_dr2` finished on Iridis (30k steps in 2 h 58 min on an RTX PRO 6000). Sim test: 17/30 = 57% (18/30 with wall contacts counted), vs 20/30 for `smolvla_cube_dr`. That is within noise, with more pick misses. The sim test uses the clean sim look, so the real-arm run decides. Real arm: 5/30 = 17% (dr: 7/30, no significant difference); the policy still aims ~3 cm short of the cube, so the realistic appearance randomisation did not fix the sim-to-real gap.
+
+- Training check at 00:31 GMT: step ~28.3k/30k, 0.35 s/step throughout with no preemption, checkpoints up to 027000. Loss 0.119 (2k) → 0.062 (10k) → 0.042 (16k) → 0.034 (24k–28k, flat as the learning rate decays to ~4e-6). ETA: training ~00:42, sim test + download ~01:10.
+- Training finished: job 2477567 COMPLETED, 30k steps in 2 h 58 min (RTX PRO 6000), final loss 0.034. The resume job saw it was done and exited.
+- **Sim test of `smolvla_cube_dr2` 030000 (30 test poses, unrandomised scene, Iridis L4, 6.5 min): 17/30 = 57% (95% CI 39-73%)**; 18/30 with a cube against a wall counted (`rescore_eval.py`; pose 309). Previous run `smolvla_cube_dr` 030000: 20/30 (22/30); `smolvla_cube` 020000: 28/30 (29/30).
+  - Pose by pose against `dr`: 11 succeed with both; dr2 alone succeeds on 307, 310, 316, 504, 508, 509; dr alone on 303, 304, 309, 315, 317, 319, 501, 503, 505. The difference is within noise.
+  - Failures moved towards the pick: 6 never picked up (dr: 1), 7 picked up but not placed (dr: 9). Near the base (x < 0.19) only 2/7 succeed, against 15/23 further out.
+  - Caveat: the sim test uses the clean sim look, and dr2 trained mostly (75%) on the darker real-like `real2` look. The sim score didn't predict real results before (93% sim → 0% real), so the real-arm run decides.
+  - Results in `sim/eval/results/smolvla_cube_dr2_030000_test.{json,log}`, plus 5 videos once the download finishes. The checkpoint was downloading to `sim/outputs/train/smolvla_cube_dr2/030000/pretrained_model`; the VPN was slow (~280 KB/s), so it should finish ~01:40.
+- Download finished at 01:38: `sim/outputs/train/smolvla_cube_dr2/030000/pretrained_model` (868 MB, all files, the weights file opens with 500 tensors), results in `sim/eval/results/smolvla_cube_dr2_030000_test.{json,log}`, videos (poses 300–304) in `sim/eval/videos/smolvla_cube_dr2_030000/`. Ready for the real-arm run.
+- Started the real-arm run of `smolvla_cube_dr2` 030000 at 09:07: `run_policy_real.py outputs/train/smolvla_cube_dr2/030000/pretrained_model --split test`, live continuous mode as in `smolvla_cube_dr`'s 7/30 run. The rig was connected (follower `usbmodem5B790809571`, C920 side, icspring wrist); the policy runs on MPS, torque on, steps clipped to 10°. Results go to `sim/eval/real/smolvla_cube_dr2_030000/`.
+- **Real-arm run of `smolvla_cube_dr2` 030000 (30 test poses, live, same settings as `smolvla_cube_dr`): 5/30 = 17% (95% CI 7-34%)**, vs 7/30 = 23% for `smolvla_cube_dr`. That's no significant difference (Fisher p ≈ 0.75).
+  - Successes: 303, 310, 313, 319, 505. Of the 25 failures, 24 never grasped and 1 grasped but did not place (305). Only 505 succeeded in both full runs.
+  - Run-to-run noise: an 8-pose re-run of `smolvla_cube_dr` (`eval/real/smolvla_cube_dr_030000_run2`, 2026-12-02 18:08) got 4/8 on poses 300–307. Its full run got 1/8 on the same poses, so single-pose outcomes are close to coin flips.
+  - `analyse_real_run.py`: the aim is still short. Median closest approach while low: −35 mm radial measured, −28.5 mm commanded (dr: −35 / −29 mm; sim demos −5 mm). Successes come from the poses where the aim happened to land closer (median −15 mm measured).
+  - Conclusion: centring the appearance randomisation on the real look (`real2`) did not remove the ~3 cm short aim. That fits the earlier findings: the real side camera's view, plus a wrist-view geometry offset that appearance can't fix. Real demos for co-training (or a geometric fix for the side camera) remain the next step.

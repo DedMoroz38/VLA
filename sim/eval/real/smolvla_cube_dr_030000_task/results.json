@@ -1,0 +1,51 @@
+{
+  "episodes": [
+    {
+      "pose_id": 300,
+      "x": 0.2510411039184175,
+      "y": 0.1267054923577832,
+      "yaw_deg": 21.959441148378957,
+      "outcome": "never grasped",
+      "seconds": 27.8,
+      "steps": 624,
+      "overruns": 15,
+      "video": "pose0300.mp4",
+      "time": "2026-12-02T18:15:05",
+      "sim_wrist": false,
+      "sim_all": false,
+      "filter": "none",
+      "twin_pose_id": null
+    },
+    {
+      "pose_id": 301,
+      "x": 0.2322911039184175,
+      "y": 0.10942154174049927,
+      "yaw_deg": 26.279441148378968,
+      "outcome": "never grasped",
+      "seconds": 40.79,
+      "steps": 951,
+      "overruns": 20,
+      "video": "pose0301.mp4",
+      "time": "2026-12-02T18:15:58",
+      "sim_wrist": false,
+      "sim_all": false,
+      "filter": "none",
+      "twin_pose_id": null
+    }
+  ],
+  "checkpoint": "outputs/train/smolvla_cube_dr/030000/pretrained_model",
+  "poses": "eval/cube_poses.json",
+  "split": "test",
+  "task": "Pick and place the red rectangle into the container",
+  "mode": "live",
+  "max_step": 10.0,
+  "joint_map": {
+    "shoulder_pan": -0.72,
+    "shoulder_lift": 0.63,
+    "elbow_flex": -6.84,
+    "wrist_flex": -2.44,
+    "wrist_roll": 3.07,
+    "gripper": 0.0
+  },
+  "updated": "2026-12-02T18:15:58"
+}
